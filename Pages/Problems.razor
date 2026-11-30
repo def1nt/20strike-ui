@@ -1,10 +1,12 @@
 @page "/problems"
 @using _20strike_ui.Data.ComputersV2
 @using _20strike_ui.Infrastructure
+@using _20strike_ui.Pages.ComputersV2
 @implements IDisposable
 @inject IComputersV2Client Client
 @inject ComputersV2Cache Cache
 @inject AuthenticationStateProvider AuthStateProvider
+@inject ComputerPingMonitor PingMonitor
 
 <PageTitle>Problems v2</PageTitle>
 
@@ -84,8 +86,12 @@
                         <div class="cv2-problems">
                             @foreach (var entry in VisibleResults)
                             {
-                                <section class="cv2-problem-card" @key="entry.Name">
-                                    <h4>@entry.Name</h4>
+                                var name = entry.Computer.Name;
+                                <section class="cv2-problem-card" @key="name">
+                                    <ul class="cv2-list">
+                                        <ComputerRow Computer="entry.Computer" Ping="@GetPing(name)" Expanded="@_expanded.Contains(name)"
+                                                     OnToggle="() => ToggleExpanded(name)" />
+                                    </ul>
                                     <ul class="cv2-problem-list">
                                         @foreach (var problem in entry.Problems)
                                         {
@@ -108,11 +114,13 @@
         </AuthorizeView>
 
 @code {
-    /// <summary>Problems of a single computer; rendered as a distinct block under the computer name.</summary>
-    private sealed record ComputerProblems(string Name, IReadOnlyList<ProblemInfo> Problems);
+    /// <summary>Problems of a single computer; rendered as a distinct block under its expandable row.</summary>
+    private sealed record ComputerProblems(ComputerSummary Computer, IReadOnlyList<ProblemInfo> Problems);
 
     private readonly CancellationTokenSource _cts = new();
     private readonly List<ComputerProblems> _results = new();
+    private readonly Dictionary<string, PingInfo> _pings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
 
     private bool _loading = true;
     private string? _loadError;
@@ -161,6 +169,29 @@
 
     private void ShowAllCategories() => _hiddenCategories.Clear();
 
+    private PingInfo? GetPing(string name) => _pings.TryGetValue(name, out var ping) ? ping : null;
+
+    private void ToggleExpanded(string name)
+    {
+        if (!_expanded.Add(name))
+        {
+            _expanded.Remove(name);
+        }
+    }
+
+    private void OnPingsUpdated(IReadOnlyList<PingInfo> pings)
+    {
+        _ = InvokeAsync(() =>
+        {
+            _pings.Clear();
+            foreach (var ping in pings)
+            {
+                _pings[ping.Name] = ping;
+            }
+            StateHasChanged();
+        });
+    }
+
     // Initialization is deferred to OnAfterRenderAsync(firstRender): with ServerPrerendered the page
     // renders once statically and again when the interactive circuit starts, and starting the load
     // from OnInitialized would fire a duplicate computers request at prerender time. OnAfterRenderAsync
@@ -175,6 +206,8 @@
             var authState = await AuthStateProvider.GetAuthenticationStateAsync();
             if (authState.User.Identity?.IsAuthenticated == true)
             {
+                PingMonitor.PingsUpdated += OnPingsUpdated;
+                PingMonitor.Start();
                 _ = LoadAsync();
             }
         }
@@ -237,7 +270,7 @@
 
             if (problems is { Count: > 0 })
             {
-                results.Add(new ComputerProblems(computer.Name, problems));
+                results.Add(new ComputerProblems(computer, problems));
             }
 
             await InvokeAsync(() =>
@@ -270,6 +303,8 @@
 
     public void Dispose()
     {
+        PingMonitor.PingsUpdated -= OnPingsUpdated;
+        PingMonitor.Stop();
         _cts.Cancel();
         _cts.Dispose();
     }

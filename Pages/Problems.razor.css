@@ -59,9 +59,9 @@
     background: #fff;
 }
 
-.cv2-problem-card h4 {
+.cv2-list {
     margin: 0 0 0.75rem;
-    font-size: 1.15rem;
+    padding: 0;
 }
 
 .cv2-problem-list {
