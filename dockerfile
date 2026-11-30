@@ -1,5 +1,4 @@
-FROM mcr.microsoft.com/dotnet/runtime
-FROM mcr.microsoft.com/dotnet/aspnet
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 
 WORKDIR /20strike-ui
 
