@@ -47,6 +47,7 @@ public partial class ComputersV2
         ComputerSearchType.Hardware => "например, Intel Core i5",
         ComputerSearchType.Software => "например, Adobe Photoshop",
         ComputerSearchType.Mac => "например, 00:1A:2B:3C:4D:5E",
+        ComputerSearchType.Process => "например, chrome.exe",
         _ => "",
     };
 

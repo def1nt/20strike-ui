@@ -111,7 +111,8 @@ public sealed class ComputersV2Client : IComputersV2Client
     /// <summary>
     /// Searches computers by exactly one parameter via the v2 search endpoints:
     /// GET /v2/search/user/{username}, /v2/search/hardware/{hardwareName},
-    /// /v2/search/software/{softwareName}, /v2/search/mac/{macAddress}. Each returns a flat JSON
+    /// /v2/search/software/{softwareName}, /v2/search/mac/{macAddress},
+    /// /v2/search/process/{processName}. Each returns a flat JSON
     /// array of computer names (possibly empty). A blank query short-circuits to an empty list.
     /// </summary>
     public async Task<IReadOnlyList<ComputerSummary>> SearchComputersAsync(
@@ -128,6 +129,7 @@ public sealed class ComputersV2Client : IComputersV2Client
             ComputerSearchType.Hardware => "hardware",
             ComputerSearchType.Software => "software",
             ComputerSearchType.Mac => "mac",
+            ComputerSearchType.Process => "process",
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
 

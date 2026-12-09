@@ -85,7 +85,7 @@ public sealed record UsersResult(IReadOnlyDictionary<string, string> UsersByLogi
 
 /// <summary>
 /// The parameter type used by the v2 search endpoints (GET /v2/search/{type}/{query}).
-/// Each value maps to a dedicated URL segment (user, hardware, software, mac).
+/// Each value maps to a dedicated URL segment (user, hardware, software, mac, process).
 /// </summary>
 public enum ComputerSearchType
 {
@@ -93,4 +93,5 @@ public enum ComputerSearchType
     Hardware,
     Software,
     Mac,
+    Process,
 }
